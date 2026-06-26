@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Padronização de Informação — Folha de Pagamento e Encargos</title>
+<style>
+  :root{
+    --bic:#003399;
+    --bic-dark:#002673;
+    --bic-soft:#e8edf8;
+    --gray-900:#2b2f36;
+    --gray-600:#5b626d;
+    --gray-400:#9aa1ac;
+    --gray-200:#e2e5ea;
+    --gray-100:#f1f3f6;
+    --gray-50:#f8f9fb;
+    --white:#ffffff;
+    --ok:#1f9d57;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--gray-100);
+    color:var(--gray-900);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:40px 20px;
+    gap:20px;
+  }
+
+  /* ── CARD BASE ── */
+  .card{
+    background:var(--white);
+    width:100%;
+    max-width:560px;
+    border-radius:14px;
+    box-shadow:0 10px 40px rgba(0,38,115,0.10);
+    overflow:hidden;
+  }
+
+  /* ── HEADER ── */
+  header{
+    background:var(--bic);
+    color:var(--white);
+    padding:22px 30px;
+  }
+  header h1{font-size:17px;font-weight:600;letter-spacing:.2px;line-height:1.35}
+  header p{margin-top:5px;font-size:12px;color:#c3d0ee;font-weight:400}
+  header .badge{
+    display:inline-block;
+    margin-top:8px;
+    background:rgba(255,255,255,0.15);
+    color:#e8edf8;
+    font-size:10.5px;
+    font-weight:600;
+    letter-spacing:.8px;
+    text-transform:uppercase;
+    padding:3px 9px;
+    border-radius:20px;
+  }
+
+  /* ── BODY ── */
+  .body{padding:26px 30px}
+
+  /* ── LABELS ── */
+  .field{margin-bottom:18px}
+  .field:last-child{margin-bottom:0}
+  label{
+    display:block;
+    font-size:11.5px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.6px;
+    color:var(--gray-600);
+    margin-bottom:7px;
+  }
+
+  /* ── STATIC COPY FIELD (Div-01) ── */
+  .copy-field{
+    display:flex;
+    align-items:center;
+    gap:0;
+    border:1.5px solid var(--gray-200);
+    border-radius:9px;
+    background:var(--gray-50);
+    overflow:hidden;
+    transition:border-color .15s, box-shadow .15s;
+    cursor:pointer;
+  }
+  .copy-field:hover{
+    border-color:var(--bic);
+    box-shadow:0 0 0 3px var(--bic-soft);
+    background:var(--white);
+  }
+  .copy-field:hover .cf-icon{color:var(--bic)}
+  .cf-text{
+    flex:1;
+    padding:11px 14px;
+    font-size:14.5px;
+    color:var(--gray-900);
+    user-select:none;
+    line-height:1.4;
+  }
+  .cf-icon{
+    flex:0 0 auto;
+    padding:0 14px;
+    color:var(--gray-400);
+    display:flex;
+    align-items:center;
+    transition:color .15s;
+  }
+  .cf-icon svg{width:16px;height:16px}
+  .copy-field.copied{
+    border-color:var(--ok);
+    box-shadow:0 0 0 3px rgba(31,157,87,.12);
+  }
+  .copy-field.copied .cf-icon{color:var(--ok)}
+
+  /* ── DIVIDER BETWEEN CARDS ── */
+  .section-label{
+    width:100%;
+    max-width:560px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .section-label span{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--gray-400);
+    white-space:nowrap;
+  }
+  .section-label::before,
+  .section-label::after{
+    content:'';
+    flex:1;
+    height:1px;
+    background:var(--gray-200);
+  }
+
+  /* ── INPUT (Div-02) ── */
+  input[type="month"]{
+    width:100%;
+    padding:12px 14px;
+    border:1.5px solid var(--gray-200);
+    border-radius:9px;
+    font-size:15px;
+    color:var(--gray-900);
+    background:var(--gray-50);
+    transition:border-color .15s,box-shadow .15s;
+  }
+  input[type="month"]:focus{
+    outline:none;
+    border-color:var(--bic);
+    box-shadow:0 0 0 3px var(--bic-soft);
+    background:var(--white);
+  }
+
+  /* ── GENERATE BUTTON ── */
+  .generate{
+    width:100%;
+    padding:13px;
+    background:var(--bic);
+    color:var(--white);
+    border:none;
+    border-radius:9px;
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:.3px;
+    cursor:pointer;
+    transition:background .15s;
+    margin-bottom:6px;
+  }
+  .generate:hover{background:var(--bic-dark)}
+  .generate:active{transform:translateY(1px)}
+
+  /* ── DIVIDER INSIDE CARD ── */
+  .divider{height:1px;background:var(--gray-200);margin:22px 0 20px}
+
+  /* ── OUTPUT FIELDS (Div-02) ── */
+  .result label{color:var(--bic)}
+  .output-row{display:flex;gap:10px;align-items:stretch}
+  .output{
+    flex:1;
+    padding:12px 14px;
+    border:1.5px solid var(--gray-200);
+    border-radius:9px;
+    font-size:15px;
+    color:var(--gray-900);
+    background:var(--gray-50);
+    min-height:46px;
+    display:flex;
+    align-items:center;
+    word-break:break-word;
+  }
+  .output.empty{color:var(--gray-400)}
+  .copy-btn{
+    flex:0 0 auto;
+    width:46px;
+    border:1.5px solid var(--gray-200);
+    border-radius:9px;
+    background:var(--white);
+    color:var(--bic);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:all .15s;
+  }
+  .copy-btn:hover{background:var(--bic);color:var(--white);border-color:var(--bic)}
+  .copy-btn:disabled{opacity:.4;cursor:not-allowed}
+  .copy-btn:disabled:hover{background:var(--white);color:var(--bic);border-color:var(--gray-200)}
+  .copy-btn svg{width:18px;height:18px}
+  .copy-btn.copied{background:var(--ok);border-color:var(--ok);color:var(--white)}
+
+  /* ── FOOTER ── */
+  footer{
+    padding:0 30px 22px;
+    font-size:11.5px;
+    color:var(--gray-400);
+    text-align:center;
+  }
+
+  /* ── TOOLTIP ── */
+  .tooltip-wrap{position:relative;display:block}
+  .tooltip{
+    position:absolute;
+    bottom:calc(100% + 6px);
+    left:50%;
+    transform:translateX(-50%);
+    background:var(--gray-900);
+    color:#fff;
+    font-size:11px;
+    padding:4px 10px;
+    border-radius:6px;
+    white-space:nowrap;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .15s;
+    z-index:10;
+  }
+  .copy-field:hover .tooltip{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     DIV-01 — ESTRUTURA BASE DE INFORMAÇÃO
+     Campos fixos para copiar e colar
+════════════════════════════════════════ -->
+
+<div class="section-label"><span>Estrutura base</span></div>
+
+<div class="card">
+  <header>
+    <h1>Padronização de Informação</h1>
+    <p>Folha de Pagamento e Encargos</p>
+    <span class="badge">Campos fixos — clique para copiar</span>
+  </header>
+
+  <div class="body">
+
+    <!-- Descrição -->
+    <div class="field">
+      <label>Descrição</label>
+      <div class="tooltip-wrap">
+        <div class="copy-field" data-value="Salario Mensal" role="button" tabindex="0" aria-label="Copiar descrição">
+          <span class="cf-text">Salario Mensal</span>
+          <span class="cf-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </span>
+        </div>
+        <div class="tooltip">Clique para copiar</div>
+      </div>
+    </div>
+
+    <!-- Referência -->
+    <div class="field">
+      <label>Referência</label>
+      <div class="tooltip-wrap">
+        <div class="copy-field" data-value="COMP. XX-XXXX" role="button" tabindex="0" aria-label="Copiar referência">
+          <span class="cf-text">COMP. XX-XXXX</span>
+          <span class="cf-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </span>
+        </div>
+        <div class="tooltip">Clique para copiar</div>
+      </div>
+    </div>
+
+    <!-- Detalhamento -->
+    <div class="field">
+      <label>Detalhamento</label>
+      <div class="tooltip-wrap">
+        <div class="copy-field" data-value="Período: xx/xx/xxxx a xx/xx/xxxx" role="button" tabindex="0" aria-label="Copiar detalhamento">
+          <span class="cf-text">Período: xx/xx/xxxx a xx/xx/xxxx</span>
+          <span class="cf-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </span>
+        </div>
+        <div class="tooltip">Clique para copiar</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════
+     DIV-02 — GERADOR DE COMPETÊNCIA
+     Ferramenta original sem alterações
+════════════════════════════════════════ -->
+
+<div class="section-label"><span>Gerador de competência</span></div>
+
+<div class="card">
+  <header>
+    <h1>Padronização de Informação</h1>
+    <p>Folha de Pagamento e Encargos</p>
+  </header>
+
+  <div class="body">
+    <div class="field">
+      <label for="comp">Competência</label>
+      <input type="month" id="comp">
+    </div>
+
+    <button class="generate" id="gerar">Gerar informação</button>
+
+    <div class="divider"></div>
+
+    <div class="field result">
+      <label>Referência</label>
+      <div class="output-row">
+        <div class="output empty" id="ref">COMP. mm-aaaa</div>
+        <button class="copy-btn" id="copyRef" disabled aria-label="Copiar referência" data-target="ref"></button>
+      </div>
+    </div>
+
+    <div class="field result" style="margin-bottom:0">
+      <label>Detalhamento</label>
+      <div class="output-row">
+        <div class="output empty" id="det">Período dd/mm/aaaa a dd/mm/aaaa</div>
+        <button class="copy-btn" id="copyDet" disabled aria-label="Copiar detalhamento" data-target="det"></button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Selecione a competência e clique em gerar para padronizar os campos.</footer>
+</div>
+
+
+<script>
+  /* ── ÍCONES ── */
+  const COPY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+  const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+  document.querySelectorAll('.copy-btn').forEach(b => b.innerHTML = COPY_SVG);
+
+  const pad = n => String(n).padStart(2, '0');
+
+  /* ── FUNÇÃO DE CÓPIA GENÉRICA ── */
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+    }
+  }
+
+  /* ── FEEDBACK VISUAL COPY-FIELD (Div-01) ── */
+  function flashCopyField(el) {
+    const icon = el.querySelector('.cf-icon');
+    const origIcon = icon.innerHTML;
+    el.classList.add('copied');
+    icon.innerHTML = CHECK_SVG;
+    setTimeout(() => {
+      el.classList.remove('copied');
+      icon.innerHTML = origIcon;
+    }, 1400);
+  }
+
+  /* ── CLICK NOS CAMPOS FIXOS (Div-01) ── */
+  document.querySelectorAll('.copy-field').forEach(el => {
+    const activate = async () => {
+      const val = el.dataset.value;
+      if (!val) return;
+      await copyText(val);
+      flashCopyField(el);
+    };
+    el.addEventListener('click', activate);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') activate(); });
+  });
+
+  /* ── PADRÃO: MÊS ANTERIOR ── */
+  (function setDefault() {
+    const now = new Date();
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const y = prev.getFullYear();
+    const m = pad(prev.getMonth() + 1);
+    document.getElementById('comp').value = `${y}-${m}`;
+  })();
+
+  /* ── GERAR INFORMAÇÃO (Div-02 + sincroniza Div-01) ── */
+  document.getElementById('gerar').addEventListener('click', () => {
+    const compInput = document.getElementById('comp');
+    if (!compInput.value) return;
+
+    const [year, month] = compInput.value.split('-').map(Number);
+    const lastDay = new Date(year, month, 0).getDate();
+
+    const refVal  = `COMP. ${pad(month)}-${year}`;
+    const detVal  = `Período: ${pad(1)}/${pad(month)}/${year} a ${pad(lastDay)}/${pad(month)}/${year}`;
+
+    /* Div-02 outputs */
+    const refEl = document.getElementById('ref');
+    const detEl = document.getElementById('det');
+    refEl.textContent = refVal; refEl.classList.remove('empty');
+    detEl.textContent = detVal; detEl.classList.remove('empty');
+    document.getElementById('copyRef').disabled = false;
+    document.getElementById('copyDet').disabled = false;
+
+
+  });
+
+  /* ── BOTÕES DE COPIAR (Div-02) ── */
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      const text = document.getElementById(btn.dataset.target).textContent;
+      await copyText(text);
+      btn.classList.add('copied');
+      btn.innerHTML = CHECK_SVG;
+      setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = COPY_SVG; }, 1400);
+    });
+  });
+</script>
+</body>
+</html>
