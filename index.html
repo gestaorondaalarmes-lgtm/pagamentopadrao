@@ -150,6 +150,25 @@
   .copy-field.copied{border-color:var(--sage);box-shadow:0 0 0 3px var(--sage-soft)}
   .copy-field.copied .cf-icon{color:var(--sage)}
 
+  /* ── CONTA CORRENTE ── */
+  select{
+    width:100%;padding:12px 40px 12px 14px;
+    border:1px solid var(--line-strong);border-radius:var(--radius);
+    font-family:var(--sans);font-size:15px;color:var(--ink);
+    background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2386683C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 15px center;
+    appearance:none;-webkit-appearance:none;cursor:pointer;
+    transition:border-color .15s, box-shadow .15s, background-color .15s;
+  }
+  select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft);background-color:var(--paper)}
+  select:disabled{opacity:.5;cursor:not-allowed}
+  .count{font-size:12px;color:var(--muted);white-space:nowrap}
+  .count b{color:var(--gold-deep);font-weight:600}
+  .accounts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .accounts:empty{display:none}
+  .acc-empty{margin-top:14px;font-size:13px;color:var(--muted);font-style:italic}
+  .remove-btn{color:var(--muted)}
+  .remove-btn:hover{background:#8C3B2E;border-color:#8C3B2E;color:#fff}
+
   /* ── RODAPÉ ── */
   .note{padding:0 32px 26px;margin-top:-6px;font-size:12.5px;color:var(--muted);text-align:center}
 
@@ -232,6 +251,25 @@
   </section>
 
   <!-- ═══════════════════════════════════════
+       CONTA CORRENTE (até 5 contas na tela)
+  ════════════════════════════════════════ -->
+  <section class="card" aria-labelledby="t-contas">
+    <div class="card-head">
+      <h2 id="t-contas">Conta Corrente</h2>
+      <span class="count" id="accCount"><b>0</b> de 5</span>
+    </div>
+
+    <div class="card-body">
+      <div class="field">
+        <label for="accSelect">Adicionar conta</label>
+        <select id="accSelect"></select>
+      </div>
+      <div class="accounts" id="accList"></div>
+      <p class="acc-empty" id="accEmpty">Escolha até 5 contas para deixar fixas na tela e copiar com um clique.</p>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
        CAMPOS FIXOS (parte de baixo)
   ════════════════════════════════════════ -->
   <section class="card" aria-labelledby="t-fixos">
@@ -311,8 +349,8 @@
     setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = COPY_SVG; }, 1400);
   }
 
-  /* ── CAMPOS FIXOS ── */
-  document.querySelectorAll('.copy-field').forEach(el => {
+  /* ── CAMPOS CLICÁVEIS (copiar) ── */
+  function bindCopyField(el) {
     const activate = async () => {
       const val = el.dataset.value;
       if (!val) return;
@@ -327,7 +365,98 @@
     el.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
     });
+  }
+  document.querySelectorAll('.copy-field').forEach(bindCopyField);
+
+  /* ── CONTA CORRENTE ── */
+  const CONTAS = [
+    '# COFRE Interno',
+    'B. BRADESCO # RONDA ALARMES',
+    'B. Caixa Economica # RONDA ALARMES',
+    'B. PJ BANK - Boletos Bancários',
+    'B. Santander # G4',
+    'B. Santander # RONDA ALARMES',
+    'B. Sicred # RONDA ALARMES',
+    'Cartão de Crédito ELO PJ INTERNACIONAL - CAIXA',
+    'Cartão de Crédito MASTER CARD PJ - CAIXA',
+    'Cartão de Crédito VISA PJ - CAIXA',
+    'Cartão de Crédito XXXXX - INFINITE PAY',
+    'CARTAO FLASH - Conta Compensação',
+    'FGTS - Conta Compensação',
+    'Folha de Pagamento - CAIXA ECONOMICA',
+    'I. Caderno - Controle de Estorno',
+    'I. Caderno - Desconto em Folha',
+    'I. Caderno - Monitoramento de Socios',
+    'I. Caderno - Negociação de Inadimplentes',
+    'I. Caderno - Renegociação de Dividas',
+    'I. Conta de Compensação de Permuta',
+    'INSS - Conta Compensação',
+    'Maquina de Cartão - INFINITE PAY'
+  ];
+  const MAX_CONTAS = 5;
+  const STORE_KEY = 'pagamentopadrao.contas';
+  const REMOVE_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
+  let escolhidas = [];
+  try { escolhidas = JSON.parse(localStorage.getItem(STORE_KEY) || '[]').filter(c => CONTAS.includes(c)).slice(0, MAX_CONTAS); } catch {}
+
+  const accSelect = $('accSelect'), accList = $('accList');
+
+  function salvarContas() { try { localStorage.setItem(STORE_KEY, JSON.stringify(escolhidas)); } catch {} }
+
+  function renderContas() {
+    const cheio = escolhidas.length >= MAX_CONTAS;
+    accSelect.innerHTML = '';
+    const ph = new Option(cheio ? 'Limite de 5 contas atingido' : 'Selecione uma conta…', '');
+    ph.disabled = true; ph.selected = true;
+    accSelect.add(ph);
+    CONTAS.filter(c => !escolhidas.includes(c)).forEach(c => accSelect.add(new Option(c, c)));
+    accSelect.disabled = cheio;
+
+    accList.innerHTML = '';
+    escolhidas.forEach(conta => {
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const cf = document.createElement('div');
+      cf.className = 'copy-field';
+      cf.style.flex = '1';
+      cf.style.minWidth = '0';
+      cf.dataset.value = conta;
+      cf.setAttribute('role', 'button');
+      cf.tabIndex = 0;
+      cf.setAttribute('aria-label', 'Copiar conta ' + conta);
+      cf.innerHTML = `<span class="cf-text"></span><span class="cf-icon">${COPY_SVG}</span>`;
+      cf.querySelector('.cf-text').textContent = conta;
+      bindCopyField(cf);
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'icon-btn remove-btn';
+      rm.title = 'Remover';
+      rm.setAttribute('aria-label', 'Remover conta ' + conta);
+      rm.innerHTML = REMOVE_SVG;
+      rm.addEventListener('click', () => {
+        escolhidas = escolhidas.filter(c => c !== conta);
+        salvarContas(); renderContas();
+      });
+
+      row.append(cf, rm);
+      accList.append(row);
+    });
+
+    $('accCount').innerHTML = `<b>${escolhidas.length}</b> de ${MAX_CONTAS}`;
+    $('accEmpty').style.display = escolhidas.length ? 'none' : '';
+  }
+
+  accSelect.addEventListener('change', () => {
+    const v = accSelect.value;
+    if (!v || escolhidas.includes(v) || escolhidas.length >= MAX_CONTAS) return;
+    escolhidas.push(v);
+    salvarContas(); renderContas();
   });
+
+  renderContas();
 
   /* ── DATA DE PAGAMENTO ── */
   const pagInput = $('pag');
