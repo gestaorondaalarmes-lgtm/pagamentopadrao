@@ -150,6 +150,14 @@
   .copy-field.copied{border-color:var(--sage);box-shadow:0 0 0 3px var(--sage-soft)}
   .copy-field.copied .cf-icon{color:var(--sage)}
 
+  /* ── PERÍODO PERSONALIZADO ── */
+  .period{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .period .sub{display:block;font-size:11.5px;color:var(--muted);margin-bottom:5px}
+  .period input{width:100%}
+  .period-warn{margin-top:8px;font-size:12.5px;color:#8C3B2E;display:none}
+  .period-warn.show{display:block}
+  @media (max-width:380px){ .period{grid-template-columns:1fr} }
+
   /* ── CONTA CORRENTE ── */
   select{
     width:100%;padding:12px 40px 12px 14px;
@@ -244,6 +252,28 @@
           <div class="output empty" id="det">Período: dd/mm/aaaa a dd/mm/aaaa</div>
           <button class="icon-btn copy-btn" type="button" disabled aria-label="Copiar detalhamento" title="Copiar" data-target="det"></button>
         </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Período definido pelo usuário -->
+      <div class="field">
+        <span class="label">Período personalizado</span>
+        <div class="period">
+          <div>
+            <label class="sub" for="perIni">Início</label>
+            <input type="date" id="perIni">
+          </div>
+          <div>
+            <label class="sub" for="perFim">Fim</label>
+            <input type="date" id="perFim">
+          </div>
+        </div>
+        <div class="row">
+          <div class="output empty" id="per">Período: dd/mm/aaaa a dd/mm/aaaa</div>
+          <button class="icon-btn copy-btn" id="copyPer" type="button" disabled aria-label="Copiar período personalizado" title="Copiar" data-target="per"></button>
+        </div>
+        <p class="period-warn" id="perWarn">A data de fim é anterior à data de início.</p>
       </div>
     </div>
 
@@ -539,7 +569,22 @@
     const refEl = $('ref'), detEl = $('det');
     refEl.textContent = refVal; refEl.classList.remove('empty');
     detEl.textContent = detVal; detEl.classList.remove('empty');
-    document.querySelectorAll('.copy-btn').forEach(b => b.disabled = false);
+    ['ref', 'det'].forEach(id => document.querySelector(`.copy-btn[data-target="${id}"]`).disabled = false);
+  });
+
+  /* ── PERÍODO PERSONALIZADO ── */
+  function atualizarPeriodo() {
+    const ini = $('perIni').value, fim = $('perFim').value;
+    const out = $('per');
+    const ok = ini && fim;
+    out.textContent = `Período: ${ini ? isoToBR(ini) : 'dd/mm/aaaa'} a ${fim ? isoToBR(fim) : 'dd/mm/aaaa'}`;
+    out.classList.toggle('empty', !ok);
+    $('copyPer').disabled = !ok;
+    $('perWarn').classList.toggle('show', !!(ok && fim < ini));
+  }
+  ['perIni', 'perFim'].forEach(id => {
+    $(id).addEventListener('input', atualizarPeriodo);
+    $(id).addEventListener('change', atualizarPeriodo);
   });
 
   /* ── BOTÕES DE COPIAR (resultados) ── */
